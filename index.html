@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turni // Squadra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #06070a;
+    --bg-panel: #0b0e14;
+    --bg-row: #0e121a;
+    --grid-line: #1a1f2b;
+    --text-dim: #5a6478;
+    --text: #c7cedb;
+    --text-bright: #f2f5fb;
+
+    --c-P: #00e5ff;
+    --c-S: #ff2fd0;
+    --c-C: #ffd60a;
+    --c-N: #7c5cff;
+    --c-R: #2b3446;
+    --c-FE: #00ff9c;
+    --c-empty: #161b26;
+
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 20% -10%, rgba(124,92,255,0.12), transparent),
+      radial-gradient(ellipse 60% 40% at 90% 0%, rgba(0,229,255,0.08), transparent);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  .app { max-width: 1400px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--grid-line);
+  }
+
+  .title-block h1 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 28px;
+    color: var(--text-bright);
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .title-block h1 .slash { color: var(--c-P); font-weight: 400; }
+  .title-block .sub {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: var(--bg-panel);
+    color: var(--text);
+    border: 1px solid var(--grid-line);
+    padding: 9px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn:hover { border-color: var(--c-P); color: var(--c-P); box-shadow: 0 0 12px rgba(0,229,255,0.15); }
+  .btn.primary { border-color: var(--c-FE); color: var(--c-FE); }
+  .btn.primary:hover { box-shadow: 0 0 12px rgba(0,255,156,0.2); }
+  .btn.danger:hover { border-color: var(--c-S); color: var(--c-S); box-shadow: 0 0 12px rgba(255,47,208,0.15); }
+  #file-input { display: none; }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; font-size: 11px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; color: var(--text-dim); }
+  .legend-swatch { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+
+  .week-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px; gap: 12px;
+  }
+  .week-nav .label {
+    font-family: var(--font-display); font-weight: 600; font-size: 15px;
+    color: var(--text-bright); text-align: center; flex: 1;
+  }
+  .week-nav .label .yr { color: var(--text-dim); font-weight: 400; font-size: 12px; }
+  .nav-btn {
+    width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+    background: var(--bg-panel); border: 1px solid var(--grid-line); border-radius: 8px;
+    color: var(--text); cursor: pointer; font-size: 16px; transition: all 0.15s ease; flex-shrink: 0;
+  }
+  .nav-btn:hover { border-color: var(--c-P); color: var(--c-P); box-shadow: 0 0 10px rgba(0,229,255,0.2); }
+  .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .nav-btn:disabled:hover { border-color: var(--grid-line); color: var(--text); box-shadow: none; }
+
+  .grid-wrap {
+    background: var(--bg-panel);
+    border: 1px solid var(--grid-line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .grid-scroll { display: flex; overflow-x: auto; scroll-behavior: smooth; }
+  .grid-scroll::-webkit-scrollbar { height: 6px; }
+  .grid-scroll::-webkit-scrollbar-track { background: transparent; }
+  .grid-scroll::-webkit-scrollbar-thumb { background: var(--grid-line); border-radius: 3px; }
+
+  .names-col {
+    flex-shrink: 0; position: sticky; left: 0; z-index: 5;
+    background: var(--bg-panel); border-right: 1px solid var(--grid-line);
+  }
+
+  .corner-cell {
+    height: 62px; display: flex; align-items: center; padding: 0 16px;
+    font-size: 10px; color: var(--text-dim); letter-spacing: 0.08em;
+    text-transform: uppercase; border-bottom: 1px solid var(--grid-line);
+  }
+
+  .name-cell {
+    height: 64px; width: 188px; display: flex; align-items: center; gap: 8px;
+    padding: 0 10px 0 16px; border-bottom: 1px solid var(--grid-line); background: var(--bg-row);
+  }
+  .name-cell .nm-wrap { flex: 1; min-width: 0; }
+  .name-input {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--text-bright);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid transparent;
+    width: 100%;
+    padding: 2px 0;
+    outline: none;
+  }
+  .name-input:hover { border-bottom-color: var(--grid-line); }
+  .name-input:focus { border-bottom-color: var(--c-P); }
+  .name-cell .init {
+    font-size: 10px; color: var(--text-dim); margin-top: 2px; letter-spacing: 0.04em;
+  }
+  .remove-person {
+    flex-shrink: 0; width: 20px; height: 20px; border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-dim); font-size: 13px; cursor: pointer;
+    border: 1px solid transparent; transition: all 0.12s ease;
+  }
+  .remove-person:hover { color: var(--c-S); border-color: var(--c-S); background: rgba(255,47,208,0.08); }
+
+  .add-person-row {
+    width: 188px;
+    padding: 10px 16px;
+    background: var(--bg-row);
+    border-bottom: 1px solid var(--grid-line);
+  }
+  .add-person-btn {
+    width: 100%;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+    background: transparent;
+    border: 1px dashed var(--grid-line);
+    border-radius: 6px;
+    padding: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .add-person-btn:hover { color: var(--c-FE); border-color: var(--c-FE); box-shadow: 0 0 10px rgba(0,255,156,0.12); }
+
+  .add-person-filler {
+    flex-shrink: 0;
+    border-right: 1px solid var(--grid-line);
+  }
+
+  .days-scroll-body { flex: 1; min-width: 0; }
+
+  .day-col { flex-shrink: 0; width: 78px; border-right: 1px solid var(--grid-line); }
+  .day-col.today { background: rgba(0,229,255,0.04); }
+  .day-col.weekend .day-head { background: rgba(255,47,208,0.03); }
+
+  .day-head {
+    height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border-bottom: 1px solid var(--grid-line); padding: 6px 0;
+  }
+  .day-head .wd { font-size: 9.5px; color: var(--text-dim); letter-spacing: 0.06em; text-transform: uppercase; }
+  .day-head .dn { font-family: var(--font-display); font-weight: 700; font-size: 17px; color: var(--text-bright); line-height: 1.3; }
+  .day-col.today .day-head .dn { color: var(--c-P); text-shadow: 0 0 10px rgba(0,229,255,0.5); }
+  .day-head .mo { font-size: 8.5px; color: var(--text-dim); }
+
+  .shift-cell {
+    height: 64px; border-bottom: 1px solid var(--grid-line);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; position: relative; background: var(--bg-row); transition: background 0.12s ease;
+  }
+  .shift-cell:hover { background: #131826; }
+  .shift-cell:hover::after {
+    content: ''; position: absolute; inset: 4px;
+    border: 1px dashed var(--text-dim); border-radius: 6px; pointer-events: none;
+  }
+
+  .shift-pill {
+    font-family: var(--font-mono); font-weight: 800; font-size: 12.5px; letter-spacing: 0.03em;
+    width: 40px; height: 28px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
+  }
+
+  .shift-pill.P { color: #06070a; background: var(--c-P); box-shadow: 0 0 14px rgba(0,229,255,0.55); }
+  .shift-pill.S { color: #06070a; background: var(--c-S); box-shadow: 0 0 14px rgba(255,47,208,0.5); }
+  .shift-pill.C { color: #06070a; background: var(--c-C); box-shadow: 0 0 14px rgba(255,214,10,0.5); }
+  .shift-pill.N { color: #f2f5fb; background: var(--c-N); box-shadow: 0 0 14px rgba(124,92,255,0.55); }
+  .shift-pill.FE { color: #06070a; background: var(--c-FE); box-shadow: 0 0 14px rgba(0,255,156,0.5); }
+  .shift-pill.R { color: var(--text-dim); background: transparent; border: 1px solid var(--grid-line); box-shadow: none; font-weight: 600; }
+  .shift-pill.empty { color: var(--text-dim); background: transparent; border: 1px dashed var(--grid-line); font-weight: 400; opacity: 0.5; }
+
+  .marker-row { display: flex; }
+  .marker-corner {
+    flex-shrink: 0; width: 188px; position: sticky; left: 0; z-index: 6;
+    background: var(--bg-panel); border-right: 1px solid var(--grid-line);
+  }
+  .marker-cell { flex-shrink: 0; width: 78px; border-right: 1px solid var(--grid-line); min-height: 4px; }
+  .marker-flag {
+    font-size: 8.5px; color: #ffb020; background: rgba(255,176,32,0.08);
+    border-top: 1px solid rgba(255,176,32,0.3); padding: 3px 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .popover {
+    position: fixed; z-index: 100; background: #10141c; border: 1px solid var(--c-P);
+    border-radius: 10px; box-shadow: 0 8px 32px rgba(0,0,0,0.6), 0 0 20px rgba(0,229,255,0.15);
+    padding: 10px; display: none; gap: 6px; flex-wrap: wrap; width: 176px;
+  }
+  .popover.open { display: flex; }
+  .popover .opt {
+    font-family: var(--font-mono); font-weight: 700; font-size: 12px; width: 48px; height: 34px;
+    border-radius: 7px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+    border: 1px solid var(--grid-line); background: #161b26; color: var(--text); transition: all 0.12s ease;
+  }
+  .popover .opt:hover { transform: scale(1.06); }
+  .popover .opt.P:hover, .popover .opt.P.active { background: var(--c-P); color: #06070a; box-shadow: 0 0 10px rgba(0,229,255,0.5); border-color: var(--c-P); }
+  .popover .opt.S:hover, .popover .opt.S.active { background: var(--c-S); color: #06070a; box-shadow: 0 0 10px rgba(255,47,208,0.5); border-color: var(--c-S); }
+  .popover .opt.C:hover, .popover .opt.C.active { background: var(--c-C); color: #06070a; box-shadow: 0 0 10px rgba(255,214,10,0.5); border-color: var(--c-C); }
+  .popover .opt.N:hover, .popover .opt.N.active { background: var(--c-N); color: #f2f5fb; box-shadow: 0 0 10px rgba(124,92,255,0.5); border-color: var(--c-N); }
+  .popover .opt.FE:hover, .popover .opt.FE.active { background: var(--c-FE); color: #06070a; box-shadow: 0 0 10px rgba(0,255,156,0.5); border-color: var(--c-FE); }
+  .popover .opt.R:hover, .popover .opt.R.active { background: var(--grid-line); color: var(--text); }
+  .popover .opt.clear { grid-column: span 2; width: 100%; font-size: 10px; color: var(--text-dim); border-style: dashed; }
+  .popover-backdrop { position: fixed; inset: 0; z-index: 99; display: none; }
+  .popover-backdrop.open { display: block; }
+
+  footer { margin-top: 18px; text-align: center; font-size: 10.5px; color: var(--text-dim); letter-spacing: 0.04em; }
+
+  @media (max-width: 640px) {
+    .name-cell, .marker-corner, .add-person-row { width: 130px; padding-left: 10px; }
+    .name-cell .nm-wrap { font-size: 12px; }
+    header { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <div class="title-block">
+      <h1>TURNI<span class="slash">/</span>SQUADRA</h1>
+      <div class="sub">P · S · C · N · R · FE — clicca una cella per modificare</div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btn-export">↓ Esporta JSON</button>
+      <button class="btn" id="btn-import">↑ Importa JSON</button>
+      <input type="file" id="file-input" accept="application/json">
+      <button class="btn danger" id="btn-reset">Ripristina originali</button>
+    </div>
+  </header>
+
+  <div class="legend">
+    <div class="legend-item"><span class="legend-swatch" style="background:var(--c-P);box-shadow:0 0 8px rgba(0,229,255,0.5)"></span>P — Primo 06–14</div>
+    <div class="legend-item"><span class="legend-swatch" style="background:var(--c-S);box-shadow:0 0 8px rgba(255,47,208,0.5)"></span>S — Secondo 14–22</div>
+    <div class="legend-item"><span class="legend-swatch" style="background:var(--c-C);box-shadow:0 0 8px rgba(255,214,10,0.5)"></span>C — Centrale 10–18</div>
+    <div class="legend-item"><span class="legend-swatch" style="background:var(--c-N);box-shadow:0 0 8px rgba(124,92,255,0.5)"></span>N — Notturno 22–06</div>
+    <div class="legend-item"><span class="legend-swatch" style="background:transparent;border:1px solid var(--grid-line)"></span>R — Riposo</div>
+    <div class="legend-item"><span class="legend-swatch" style="background:var(--c-FE);box-shadow:0 0 8px rgba(0,255,156,0.5)"></span>FE — Ferie</div>
+  </div>
+
+  <div class="week-nav">
+    <button class="nav-btn" id="prev-week">‹</button>
+    <div class="label" id="week-label">—</div>
+    <button class="nav-btn" id="next-week">›</button>
+  </div>
+
+  <div class="grid-wrap">
+    <div class="grid-scroll" id="grid-scroll">
+      <div class="names-col" id="names-col"></div>
+      <div class="days-scroll-body" id="days-body" style="display:flex; flex-direction:column;">
+        <div style="display:flex;" id="days-header-row"></div>
+        <div id="people-rows"></div>
+        <div class="marker-row" id="marker-row"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer id="footer-note">—</footer>
+</div>
+
+<div class="popover-backdrop" id="backdrop"></div>
+<div class="popover" id="popover"></div>
+
+<script>
+const ORIGINAL_DATA = [{"date": "2026-08-14", "day": 14, "month": "Ago", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-08-15", "day": 15, "month": "Ago", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-08-16", "day": 16, "month": "Ago", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-08-17", "day": 17, "month": "Ago", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-08-18", "day": 18, "month": "Ago", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-08-19", "day": 19, "month": "Ago", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-08-20", "day": 20, "month": "Ago", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-08-21", "day": 21, "month": "Ago", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-08-22", "day": 22, "month": "Ago", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-08-23", "day": 23, "month": "Ago", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-08-24", "day": 24, "month": "Ago", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-08-25", "day": 25, "month": "Ago", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-08-26", "day": 26, "month": "Ago", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-08-27", "day": 27, "month": "Ago", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-08-28", "day": 28, "month": "Ago", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-08-29", "day": 29, "month": "Ago", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-08-30", "day": 30, "month": "Ago", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-08-31", "day": 31, "month": "Ago", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-01", "day": 1, "month": "Set", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-02", "day": 2, "month": "Set", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-03", "day": 3, "month": "Set", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-04", "day": 4, "month": "Set", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-05", "day": 5, "month": "Set", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-06", "day": 6, "month": "Set", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-07", "day": 7, "month": "Set", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-08", "day": 8, "month": "Set", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-09", "day": 9, "month": "Set", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-10", "day": 10, "month": "Set", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-11", "day": 11, "month": "Set", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-12", "day": 12, "month": "Set", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-13", "day": 13, "month": "Set", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-14", "day": 14, "month": "Set", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-15", "day": 15, "month": "Set", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-16", "day": 16, "month": "Set", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-17", "day": 17, "month": "Set", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-18", "day": 18, "month": "Set", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-19", "day": 19, "month": "Set", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-20", "day": 20, "month": "Set", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-21", "day": 21, "month": "Set", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-22", "day": 22, "month": "Set", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-23", "day": 23, "month": "Set", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-24", "day": 24, "month": "Set", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-25", "day": 25, "month": "Set", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-26", "day": 26, "month": "Set", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-27", "day": 27, "month": "Set", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-28", "day": 28, "month": "Set", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-29", "day": 29, "month": "Set", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-09-30", "day": 30, "month": "Set", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-01", "day": 1, "month": "Ott", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-02", "day": 2, "month": "Ott", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-03", "day": 3, "month": "Ott", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-04", "day": 4, "month": "Ott", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-05", "day": 5, "month": "Ott", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-06", "day": 6, "month": "Ott", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-07", "day": 7, "month": "Ott", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-08", "day": 8, "month": "Ott", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-09", "day": 9, "month": "Ott", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-10", "day": 10, "month": "Ott", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-11", "day": 11, "month": "Ott", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-12", "day": 12, "month": "Ott", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-13", "day": 13, "month": "Ott", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-14", "day": 14, "month": "Ott", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-15", "day": 15, "month": "Ott", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-16", "day": 16, "month": "Ott", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-17", "day": 17, "month": "Ott", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-18", "day": 18, "month": "Ott", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-19", "day": 19, "month": "Ott", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-20", "day": 20, "month": "Ott", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-21", "day": 21, "month": "Ott", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-22", "day": 22, "month": "Ott", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-23", "day": 23, "month": "Ott", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-24", "day": 24, "month": "Ott", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-25", "day": 25, "month": "Ott", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-26", "day": 26, "month": "Ott", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-27", "day": 27, "month": "Ott", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-28", "day": 28, "month": "Ott", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-29", "day": 29, "month": "Ott", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-30", "day": 30, "month": "Ott", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-10-31", "day": 31, "month": "Ott", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-01", "day": 1, "month": "Nov", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-02", "day": 2, "month": "Nov", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-03", "day": 3, "month": "Nov", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-04", "day": 4, "month": "Nov", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-05", "day": 5, "month": "Nov", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-06", "day": 6, "month": "Nov", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-07", "day": 7, "month": "Nov", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-08", "day": 8, "month": "Nov", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-09", "day": 9, "month": "Nov", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-10", "day": 10, "month": "Nov", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-11", "day": 11, "month": "Nov", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-12", "day": 12, "month": "Nov", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-13", "day": 13, "month": "Nov", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-14", "day": 14, "month": "Nov", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-15", "day": 15, "month": "Nov", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-16", "day": 16, "month": "Nov", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-17", "day": 17, "month": "Nov", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-18", "day": 18, "month": "Nov", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-19", "day": 19, "month": "Nov", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-20", "day": 20, "month": "Nov", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-21", "day": 21, "month": "Nov", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-22", "day": 22, "month": "Nov", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-23", "day": 23, "month": "Nov", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-24", "day": 24, "month": "Nov", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-25", "day": 25, "month": "Nov", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-26", "day": 26, "month": "Nov", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-27", "day": 27, "month": "Nov", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-28", "day": 28, "month": "Nov", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-29", "day": 29, "month": "Nov", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-11-30", "day": 30, "month": "Nov", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-01", "day": 1, "month": "Dic", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-02", "day": 2, "month": "Dic", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-03", "day": 3, "month": "Dic", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-04", "day": 4, "month": "Dic", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-05", "day": 5, "month": "Dic", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-06", "day": 6, "month": "Dic", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-07", "day": 7, "month": "Dic", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-08", "day": 8, "month": "Dic", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-09", "day": 9, "month": "Dic", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-10", "day": 10, "month": "Dic", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-11", "day": 11, "month": "Dic", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-12", "day": 12, "month": "Dic", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-13", "day": 13, "month": "Dic", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-14", "day": 14, "month": "Dic", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-15", "day": 15, "month": "Dic", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-16", "day": 16, "month": "Dic", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-17", "day": 17, "month": "Dic", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-18", "day": 18, "month": "Dic", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-19", "day": 19, "month": "Dic", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-20", "day": 20, "month": "Dic", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-21", "day": 21, "month": "Dic", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-22", "day": 22, "month": "Dic", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-23", "day": 23, "month": "Dic", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-24", "day": 24, "month": "Dic", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-25", "day": 25, "month": "Dic", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-26", "day": 26, "month": "Dic", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-27", "day": 27, "month": "Dic", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-28", "day": 28, "month": "Dic", "weekday": "Lun", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-29", "day": 29, "month": "Dic", "weekday": "Mar", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-30", "day": 30, "month": "Dic", "weekday": "Mer", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2026-12-31", "day": 31, "month": "Dic", "weekday": "Gio", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2027-01-01", "day": 1, "month": "Gen", "weekday": "Ven", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2027-01-02", "day": 2, "month": "Gen", "weekday": "Sab", "marker": null, "shifts": {"p1": null, "p2": null}}, {"date": "2027-01-03", "day": 3, "month": "Gen", "weekday": "Dom", "marker": null, "shifts": {"p1": null, "p2": null}}];
+const ORIGINAL_PEOPLE = [{"id": "p1", "name": "Aldo Pappalardo"}, {"id": "p2", "name": "Antonella Monica Tudoran"}];
+
+const SHIFT_OPTIONS = ['P','S','C','N','R','FE'];
+
+let data = JSON.parse(JSON.stringify(ORIGINAL_DATA));
+let people = JSON.parse(JSON.stringify(ORIGINAL_PEOPLE));
+let weekStart = 0;
+let personCounter = people.length;
+
+function initials(name) {
+  return name.trim().split(/\s+/).map(w => w[0]).join('').slice(0,3).toUpperCase() || '—';
+}
+
+function findTodayIndex() {
+  const today = new Date();
+  const iso = today.toISOString().slice(0,10);
+  let idx = data.findIndex(d => d.date === iso);
+  if (idx === -1) {
+    idx = data.findIndex(d => d.date > iso);
+    if (idx === -1) idx = Math.max(0, data.length - 7);
+  }
+  return idx;
+}
+
+function init() {
+  const todayIdx = findTodayIndex();
+  weekStart = Math.floor(todayIdx / 7) * 7;
+  updateFooter();
+  renderAll();
+}
+
+function updateFooter() {
+  const first = data[0], last = data[data.length - 1];
+  document.getElementById('footer-note').textContent =
+    `${data.length} giorni caricati · ${first.day} ${first.month} → ${last.day} ${last.month} · dati salvati solo in questa sessione, esporta il JSON per conservarli`;
+}
+
+function renderAll() {
+  renderNamesCol();
+  renderWeek();
+}
+
+function renderNamesCol() {
+  const col = document.getElementById('names-col');
+  col.innerHTML = '';
+  const corner = document.createElement('div');
+  corner.className = 'corner-cell';
+  corner.textContent = 'Squadra';
+  col.appendChild(corner);
+
+  people.forEach(p => {
+    const cell = document.createElement('div');
+    cell.className = 'name-cell';
+
+    const nmWrap = document.createElement('div');
+    nmWrap.className = 'nm-wrap';
+    const input = document.createElement('input');
+    input.className = 'name-input';
+    input.type = 'text';
+    input.value = p.name;
+    input.placeholder = 'Nome persona';
+    input.addEventListener('input', (e) => {
+      p.name = e.target.value;
+      initSpan.textContent = initials(p.name || '');
+    });
+    const initSpan = document.createElement('div');
+    initSpan.className = 'init';
+    initSpan.textContent = initials(p.name);
+    nmWrap.appendChild(input);
+    nmWrap.appendChild(initSpan);
+    cell.appendChild(nmWrap);
+
+    if (people.length > 1) {
+      const rm = document.createElement('div');
+      rm.className = 'remove-person';
+      rm.textContent = '×';
+      rm.title = 'Rimuovi persona';
+      rm.addEventListener('click', () => removePerson(p.id));
+      cell.appendChild(rm);
+    }
+
+    col.appendChild(cell);
+  });
+
+  const addRow = document.createElement('div');
+  addRow.className = 'add-person-row';
+  const addBtn = document.createElement('button');
+  addBtn.className = 'add-person-btn';
+  addBtn.textContent = '+ Aggiungi persona';
+  addBtn.addEventListener('click', addPerson);
+  addRow.appendChild(addBtn);
+  col.appendChild(addRow);
+
+  const markerCorner = document.createElement('div');
+  markerCorner.className = 'marker-corner';
+  markerCorner.style.height = '4px';
+  col.appendChild(markerCorner);
+}
+
+function addPerson() {
+  personCounter++;
+  const id = 'p' + personCounter;
+  people.push({ id, name: '' });
+  data.forEach(d => { d.shifts[id] = null; });
+  renderAll();
+  // focus sull'ultimo input aggiunto
+  const inputs = document.querySelectorAll('.name-input');
+  if (inputs.length) inputs[inputs.length - 1].focus();
+}
+
+function removePerson(id) {
+  if (!confirm('Rimuovere questa persona e tutti i suoi turni inseriti?')) return;
+  people = people.filter(p => p.id !== id);
+  data.forEach(d => { delete d.shifts[id]; });
+  renderAll();
+}
+
+function weekdayShort(wd) { return wd.toUpperCase(); }
+
+function renderWeek() {
+  const days = data.slice(weekStart, weekStart + 7);
+  const todayIso = new Date().toISOString().slice(0,10);
+
+  const headerRow = document.getElementById('days-header-row');
+  headerRow.innerHTML = '';
+  days.forEach(d => {
+    const col = document.createElement('div');
+    col.className = 'day-col' + (d.date === todayIso ? ' today' : '') + ((d.weekday === 'Sab' || d.weekday === 'Dom') ? ' weekend' : '');
+    col.innerHTML = `<div class="day-head"><div class="wd">${weekdayShort(d.weekday)}</div><div class="dn">${d.day}</div><div class="mo">${d.month}</div></div>`;
+    headerRow.appendChild(col);
+  });
+
+  const peopleRows = document.getElementById('people-rows');
+  peopleRows.innerHTML = '';
+  people.forEach(p => {
+    const row = document.createElement('div');
+    row.style.display = 'flex';
+    days.forEach((d, i) => {
+      const globalIdx = weekStart + i;
+      const val = d.shifts[p.id];
+      const col = document.createElement('div');
+      col.className = 'day-col' + (d.date === todayIso ? ' today' : '');
+      col.style.borderRight = '1px solid var(--grid-line)';
+      const cell = document.createElement('div');
+      cell.className = 'shift-cell';
+      cell.dataset.idx = globalIdx;
+      cell.dataset.person = p.id;
+      const pill = document.createElement('div');
+      pill.className = 'shift-pill ' + (val || 'empty');
+      pill.textContent = val || '·';
+      cell.appendChild(pill);
+      cell.addEventListener('click', (e) => openPopover(e, globalIdx, p.id));
+      col.appendChild(cell);
+      row.appendChild(col);
+    });
+    peopleRows.appendChild(row);
+  });
+
+  // riga filler sotto la colonna nomi, allineata al bottone "+ aggiungi"
+  const fillerHeight = 44;
+
+  const markerRow = document.getElementById('marker-row');
+  markerRow.innerHTML = '';
+  days.forEach(d => {
+    const cell = document.createElement('div');
+    cell.className = 'marker-cell';
+    if (d.marker) {
+      cell.innerHTML = `<div class="marker-flag" title="${d.marker}">${d.marker}</div>`;
+    }
+    markerRow.appendChild(cell);
+  });
+
+  const first = days[0], last = days[days.length-1];
+  const label = document.getElementById('week-label');
+  if (first && last) {
+    label.innerHTML = `${first.day} ${first.month} — ${last.day} ${last.month} <span class="yr">${first.date.slice(0,4)}</span>`;
+  }
+
+  document.getElementById('prev-week').disabled = weekStart <= 0;
+  document.getElementById('next-week').disabled = weekStart + 7 >= data.length;
+}
+
+document.getElementById('prev-week').addEventListener('click', () => {
+  weekStart = Math.max(0, weekStart - 7);
+  renderWeek();
+});
+document.getElementById('next-week').addEventListener('click', () => {
+  weekStart = Math.min(Math.floor((data.length-1)/7)*7, weekStart + 7);
+  renderWeek();
+});
+
+const popover = document.getElementById('popover');
+const backdrop = document.getElementById('backdrop');
+let activeCellCtx = null;
+
+function openPopover(e, idx, personId) {
+  activeCellCtx = { idx, personId };
+  const currentVal = data[idx].shifts[personId];
+  popover.innerHTML = '';
+  SHIFT_OPTIONS.forEach(opt => {
+    const btn = document.createElement('div');
+    btn.className = 'opt ' + opt + (currentVal === opt ? ' active' : '');
+    btn.textContent = opt;
+    btn.addEventListener('click', () => setShift(opt));
+    popover.appendChild(btn);
+  });
+  const clearBtn = document.createElement('div');
+  clearBtn.className = 'opt clear';
+  clearBtn.textContent = 'svuota';
+  clearBtn.addEventListener('click', () => setShift(null));
+  popover.appendChild(clearBtn);
+
+  const rect = e.currentTarget.getBoundingClientRect();
+  const popW = 176;
+  let left = rect.left + rect.width/2 - popW/2;
+  left = Math.max(8, Math.min(left, window.innerWidth - popW - 8));
+  let top = rect.bottom + 8;
+  if (top + 90 > window.innerHeight) top = rect.top - 90 - 8;
+
+  popover.style.left = left + 'px';
+  popover.style.top = top + 'px';
+  popover.classList.add('open');
+  backdrop.classList.add('open');
+}
+
+function closePopover() {
+  popover.classList.remove('open');
+  backdrop.classList.remove('open');
+  activeCellCtx = null;
+}
+
+function setShift(val) {
+  if (!activeCellCtx) return;
+  data[activeCellCtx.idx].shifts[activeCellCtx.personId] = val;
+  renderWeek();
+  closePopover();
+}
+
+backdrop.addEventListener('click', closePopover);
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePopover(); });
+
+document.getElementById('btn-export').addEventListener('click', () => {
+  const payload = { people, data };
+  const blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `turni-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('btn-import').addEventListener('click', () => {
+  document.getElementById('file-input').click();
+});
+document.getElementById('file-input').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (!imported.people || !imported.data) throw new Error('formato non valido (attesi campi people e data)');
+      people = imported.people;
+      data = imported.data;
+      personCounter = people.length;
+      weekStart = Math.min(weekStart, Math.max(0, data.length - 7));
+      updateFooter();
+      renderAll();
+    } catch (err) {
+      alert('File non valido: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  if (confirm('Ripristinare i dati originali? Le modifiche non esportate andranno perse.')) {
+    data = JSON.parse(JSON.stringify(ORIGINAL_DATA));
+    people = JSON.parse(JSON.stringify(ORIGINAL_PEOPLE));
+    personCounter = people.length;
+    updateFooter();
+    renderAll();
+  }
+});
+
+init();
+</script>
+</body>
+</html>
